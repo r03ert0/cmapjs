@@ -1,6 +1,7 @@
 /* eslint-disable max-lines */
 
 import TranslucentCluster from "./lib/translucent-viewer/translucent-cluster.js";
+import {spinHint, softenRotation} from "./lib/spin-hint.js";
 
 let brain; // template 3D data
 const dim = [180, 216, 180]; // template dimensions, 1mm3
@@ -392,6 +393,9 @@ const _initTranslucentCluster = async () => {
   viewer.createEmptyData(volumeDim);
   trc = viewer;
   updateTranslucent();
+  // slow spin and gentler dragging, as in the brainspell search page
+  softenRotation(viewer.tr);
+  spinHint(viewer.tr, document.getElementById('translucent'));
 };
 
 const init = async () => {
