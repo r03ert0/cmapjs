@@ -1,6 +1,6 @@
 /* eslint-disable max-lines */
 
-'use strict';
+import TranslucentCluster from "./lib/translucent-viewer/translucent-cluster.js";
 
 let brain; // template 3D data
 const dim = [180, 216, 180]; // template dimensions, 1mm3
@@ -28,6 +28,11 @@ const cx=cn.getContext('2d'); // viewer canvas's context
 const mimg=cx.createImageData(M, M);
 const data2=mimg.data;
 
+let trc;
+let volume; // likelihood ratio volume for the current seed, 0-255
+let volumeSeed; // seed of the last volume requested
+const volumeDim = [45, 54, 45];
+
 // send requestData message
 const requestData = (req) => {
   let str;
@@ -42,7 +47,11 @@ const requestData = (req) => {
   if(loading === false) {
     // send a request only if it's different from the previous one
     if(str !== lastReq) {
-      ws.send(str);
+      // ask for the whole volume only when the seed changes
+      const message = JSON.parse(str);
+      message.volume = message.seed.join() !== volumeSeed;
+      volumeSeed = message.seed.join();
+      ws.send(JSON.stringify(message));
       lastReq = str;
       pendingReq = null;
       loading = true;
@@ -171,6 +180,21 @@ const drawTemplate = () => {
   updateCursor(document.querySelector("#target"), state.target);
 };
 
+// redraw the translucent brain at the current threshold
+const updateTranslucent = () => {
+  const level = Number(document.querySelector('#level').value);
+  const lr = Math.exp(8*level/255) - 1;
+  document.querySelector('#levelValue').innerText = `lr ≥ ${lr.toFixed(0)}`;
+  if(trc && volume) {
+    trc.updateMesh({dim: volumeDim, data: volume, level: level - 0.5});
+  }
+};
+
+const receiveVolume = async (data) => {
+  volume = new Uint8Array(await data.arrayBuffer());
+  updateTranslucent();
+};
+
 const receiveBinaryData = (data) => {
   const fileReader = new FileReader();
   fileReader.onload = function () {
@@ -213,8 +237,12 @@ const receiveTextData = (data) => {
 
 const receive = (msg) => {
   if(msg.data instanceof Blob) {
-    // data is binary (cmap)
-    receiveBinaryData(msg.data);
+    // data is binary: the whole volume, or a slice of the cmap
+    if(msg.data.size === volumeDim[0]*volumeDim[1]*volumeDim[2]) {
+      receiveVolume(msg.data);
+    } else {
+      receiveBinaryData(msg.data);
+    }
   } else {
     // data is text (top100 or info)
     receiveTextData(msg.data);
@@ -352,8 +380,26 @@ const mouseup = () => {
   isMouseDown = false;
 };
 
+const _initTranslucentCluster = async () => {
+  const viewer = new TranslucentCluster({
+    elemId: 'translucent',
+    assetsPath: new URL('./lib/translucent-viewer/', import.meta.url).href,
+    backgroundColor: 0x00ff00,
+    alpha: 0,
+    brainColor: 'white'
+  });
+  await viewer.init();
+  viewer.createEmptyData(volumeDim);
+  trc = viewer;
+  updateTranslucent();
+};
+
 const init = async () => {
   await loadTemplate();
+
+  // not awaited: the slice viewer works even if the 3D viewer fails to load
+  _initTranslucentCluster();
+  document.querySelector('#level').addEventListener('input', updateTranslucent);
 
   // add mouse/touch listeners to 'viewer' canvas
   document.querySelector('#viewer').addEventListener('mousedown', mousedown);
@@ -390,3 +436,7 @@ const init = async () => {
 };
 
 init();
+
+window.changeView = changeView;
+window.changeSeed = changeSeed;
+window.changeTarget = changeTarget;

@@ -178,6 +178,21 @@ const drawSlice = () => {
   jpg = rawImageData;
 };
 
+// likelihood ratio of every voxel with the seed, scaled as in the slice colours
+// (0-255), for the translucent viewer
+const getVolume = () => {
+  const i1 = seed[0] + seed[1]*dim[0] + seed[2]*dim[0]*dim[1];
+  const vol = Buffer.alloc(dim[0]*dim[1]*dim[2]);
+  if(data) {
+    for(let i=0; i<vol.length; i++) {
+      const val = likelihoodRatio(sum[i1], sum[i], data[i], experiments);
+      vol[i] = Math.round(255*clamp(Math.log(Math.abs(val)+1)/8, 0, 1)) || 0;
+    }
+  }
+
+  return vol;
+};
+
 const getInfo = () => {
   var i1=seed[0] + seed[1]*dim[0] + seed[2]*dim[0]*dim[1];
   var i2=target[0] + target[1]*dim[0] + target[2]*dim[0]*dim[1];
@@ -196,9 +211,10 @@ const getInfo = () => {
 //   fs.writeFileSync('slice.jpg', jpg.data);
 // };
 
-const sendSlice = (s) => {
+const sendSlice = (s, volume) => {
   try {
     s.send(jpg.data, {binary: true, mask:false});
+    if(volume) { s.send(getVolume(), {binary: true, mask:false}); }
     s.send(JSON.stringify({top:txt}));
     s.send(JSON.stringify({info:info}));
   } catch(e) {
@@ -207,7 +223,8 @@ const sendSlice = (s) => {
 };
 
 const socketMessage = (msg, socket) => {
-  ({seed, target, view} = JSON.parse(msg));
+  let volume; // true if the client wants the whole volume too
+  ({seed, target, view, volume} = JSON.parse(msg));
 
   // seed change
   if(!seed.every((v, i) => v === prevSeed[i])) {
@@ -235,7 +252,7 @@ const socketMessage = (msg, socket) => {
   // console.time('draw');
   drawSlice(data);
   getInfo();
-  sendSlice(socket);
+  sendSlice(socket, volume);
   // console.timeEnd('draw');
   // console.log("mem:", process.memoryUsage().heapUsed);
 };

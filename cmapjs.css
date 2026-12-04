@@ -28,6 +28,15 @@ button.selected {
 #viewerContainer {
   position:relative;
 }
+#translucentContainer {
+  display: inline-block;
+  vertical-align: top;
+  padding: 0 10px;
+}
+#translucent {
+  width: 480px;
+  height: 480px;
+}
 #top {
   display: inline-block;
   vertical-align: top;
