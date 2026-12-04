@@ -1,5 +1,5 @@
 {
-  "host": "wss://brainspell.org/cmapjs",
+  "host": "wss://brainspell.pasteur.fr/cmapjs",
   "cpath": "../coincidences2017/coincidences.zip",
   "tpath": "../coincidences2017/top100.zip",
   "spath": "../coincidences2017/sum.img"
