@@ -1,5 +1,6 @@
 {
   "host": "wss://brainspell.pasteur.fr/cmapjs",
+  "serverPort": 3101,
   "cpath": "../coincidences2017/coincidences.zip",
   "tpath": "../coincidences2017/top100.zip",
   "spath": "../coincidences2017/sum.img"
