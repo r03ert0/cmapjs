@@ -13,7 +13,7 @@ const StreamZip = require('node-stream-zip');
 
 const config = JSON.parse(fs.readFileSync('./cfg.json'));
 console.log({config});
-const {cpath, tpath, spath, serverPort: port} = config;
+const {cpath, tpath, spath, serverPort: port, experiments = 21602} = config; // default: coincidences2017
 
 let data; // where the cmap data is extracted to
 let jpg; // jpg made out of the cmap data
@@ -156,7 +156,7 @@ const drawSlice = () => {
   for(let y=0; y<h; y++) {
     for(let x=0; x<w; x++) {
       const i = voxelIndex(x, y);
-      val = likelihoodRatio(sum[i1], sum[i], data[i], 21602);
+      val = likelihoodRatio(sum[i1], sum[i], data[i], experiments);
       val = clamp(Math.log(Math.abs(val)+1)/8, -1, 1);
       [
         frameData[4*j+0], // red
@@ -185,7 +185,7 @@ const getInfo = () => {
   var arr;
 
   // use likelihood ratio
-  val = likelihoodRatio(sum[i1], sum[i2], data[i2], 21602);
+  val = likelihoodRatio(sum[i1], sum[i2], data[i2], experiments);
 
   arr = [sum[i1], sum[i2], data[i2], val];
 
