@@ -1,7 +1,7 @@
 /* eslint-disable max-lines */
 
 import TranslucentCluster from "./lib/translucent-viewer/translucent-cluster.js";
-import {spinHint, softenRotation} from "./lib/spin-hint.js";
+import {spinHint, softenRotation, uprightView} from "./lib/spin-hint.js";
 
 let brain; // template 3D data
 const dim = [180, 216, 180]; // template dimensions, 1mm3
@@ -427,7 +427,8 @@ const _initTranslucentCluster = async () => {
     assetsPath: new URL('./lib/translucent-viewer/', import.meta.url).href,
     backgroundColor: 0x00ff00,
     alpha: 0,
-    brainColor: 'white'
+    // same grid as brainspell: 4 mm voxels with 0 mm at (22, 31, 17.5); the viewer draws mm * 0.14, then +3 in y, -2 in z
+    voxelToViewer: {scale: 4*0.14, offset: [0, 3, -2].map((t, k) => (0.5 - [22, 31, 17.5][k])*4*0.14 + t)}
   });
   await viewer.init();
   viewer.createEmptyData(volumeDim);
@@ -435,6 +436,7 @@ const _initTranslucentCluster = async () => {
   updateTranslucent();
   // slow spin and gentler dragging, as in the brainspell search page
   softenRotation(viewer.tr);
+  uprightView(viewer.tr, 14); // dorsal up, the whole brain inside the canvas
   spinHint(viewer.tr, document.getElementById('translucent'));
 };
 

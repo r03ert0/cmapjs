@@ -36,6 +36,8 @@ button.selected {
 #translucent {
   width: 480px;
   height: 480px;
+  /* a soft glow that fades into the page */
+  background: radial-gradient(closest-side, #484b49 0%, rgb(59 61 60 / 80%) 40%, rgb(48 50 49 / 35%) 75%, transparent 100%);
 }
 #top {
   display: inline-block;
