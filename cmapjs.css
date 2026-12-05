@@ -108,6 +108,13 @@ img.button {
   display: block;
   padding: 5px;
 }
+a.mesh {
+  color: inherit;
+  text-decoration: none;
+}
+a.mesh:hover {
+  text-decoration: underline;
+}
 .corr {
   display: inline;
 }

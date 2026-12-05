@@ -235,6 +235,18 @@ const initTermSets = (labels) => {
   container.hidden = labels.length < 2;
 };
 
+// link to the papers of brainspell annotated with a MeSH term
+const meshLink = (term) => {
+  const a = document.createElement('a');
+  a.className = 'mesh';
+  a.href = `https://brainspell.pasteur.fr/search.html?mesh=${encodeURIComponent(term)}`;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.innerText = term;
+
+  return a.outerHTML;
+};
+
 const receiveTextData = (data) => {
   const o = JSON.parse(data);
 
@@ -254,7 +266,7 @@ const receiveTextData = (data) => {
         const corr = `${row[0]}      `.slice(0, 6);
         const [, text] = row;
 
-        return `<pre class="corr">${corr}  </pre>${text}`;
+        return `<pre class="corr">${corr}  </pre>${meshLink(text)}`;
       }
     ).join("<br />");
   }
