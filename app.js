@@ -14,10 +14,11 @@ const StreamZip = require('node-stream-zip');
 const config = JSON.parse(fs.readFileSync('./cfg.json'));
 console.log({config});
 const {cpath, tpath, spath, serverPort: port, experiments = 21602} = config; // default: coincidences2017
+// top100 zips the client can choose from, by label; the first one is the default
+const termSets = config.termSets || {'All terms': tpath};
 
 let data; // where the cmap data is extracted to
 let jpg; // jpg made out of the cmap data
-let txt; // where the top100 data is extracted to
 let info; // info on number of experiments
 var dim=[45, 54, 45]; // dimension of the cmap
 let view = 'sag';
@@ -30,7 +31,7 @@ var coincidencesZip;
 // const cpath="/Users/roberto/Documents/2010_10Coactivations/coincidences2013/coincidences.zip"
 // const cpath="/Users/roberto/Documents/2010_10Coactivations/coincidences2017/coincidences.zip";
 
-let top100Zip;
+const top100Zips = {}; // one per term set
 // const tpath="/Users/roberto/Documents/2010_10Coactivations/coincidences2013/top100.zip"
 // const tpath="/Users/roberto/Documents/2010_10Coactivations/coincidences2013/top100.zip";
 
@@ -69,18 +70,35 @@ const loadCMap = (filePath) => new Promise((resolve, reject) => {
   });
 });
 
-const loadTop100 = (filePath) => new Promise((resolve, reject) => {
-  top100Zip = new StreamZip({
+const loadTop100 = (label, filePath) => new Promise((resolve, reject) => {
+  const zip = new StreamZip({
     file: filePath,
     storeEntries: true
   });
-  top100Zip.on('error', function(err) {
+  zip.on('error', function(err) {
     reject(err);
   });
-  top100Zip.on('ready', function() {
+  zip.on('ready', function() {
+    top100Zips[label] = zip;
     resolve();
   });
 });
+
+const voxelName = (v) => v.map((c) => ("000"+c).slice(-3)).join('');
+
+// top terms of the current seed in the requested term set ('' if there are none)
+const getTop = (terms) => {
+  const zip = top100Zips[terms] || top100Zips[Object.keys(termSets)[0]];
+  try {
+    return zip.entryDataSync(voxelName(seed) + ".top100.0.txt").toString()
+      .split('\n')
+      .slice(1, 22)
+      .filter(Boolean)
+      .join('\n');
+  } catch(e) {
+    return '';
+  }
+};
 
 const getViewDimensions = () => {
   let w;
@@ -211,11 +229,11 @@ const getInfo = () => {
 //   fs.writeFileSync('slice.jpg', jpg.data);
 // };
 
-const sendSlice = (s, volume) => {
+const sendSlice = (s, volume, terms) => {
   try {
     s.send(jpg.data, {binary: true, mask:false});
     if(volume) { s.send(getVolume(), {binary: true, mask:false}); }
-    s.send(JSON.stringify({top:txt}));
+    s.send(JSON.stringify({top:getTop(terms)}));
     s.send(JSON.stringify({info:info}));
   } catch(e) {
     console.log("ERROR: Cannot send slice to user", e);
@@ -224,20 +242,14 @@ const sendSlice = (s, volume) => {
 
 const socketMessage = (msg, socket) => {
   let volume; // true if the client wants the whole volume too
-  ({seed, target, view, volume} = JSON.parse(msg));
+  let terms; // label of the term set
+  ({seed, target, view, volume, terms} = JSON.parse(msg));
 
   // seed change
   if(!seed.every((v, i) => v === prevSeed[i])) {
     // different seed
-    const name = ("000"+seed[0]).slice(-3)
-                  + ("000"+seed[1]).slice(-3)
-                  + ("000"+seed[2]).slice(-3);
     try {
-      data = castInt16Array(coincidencesZip.entryDataSync(name+".img"));
-      txt = top100Zip.entryDataSync(name + ".top100.0.txt").toString()
-        .split('\n')
-        .splice(1, 21)
-        .join('\n');
+      data = castInt16Array(coincidencesZip.entryDataSync(voxelName(seed)+".img"));
     } catch(e) {
       // continue regardless of error
     }
@@ -252,24 +264,19 @@ const socketMessage = (msg, socket) => {
   // console.time('draw');
   drawSlice(data);
   getInfo();
-  sendSlice(socket, volume);
+  sendSlice(socket, volume, terms);
   // console.timeEnd('draw');
   // console.log("mem:", process.memoryUsage().heapUsed);
 };
 
 loadCMap(cpath)
-  .then(function () { return loadTop100(tpath); })
+  .then(function () {
+    return Promise.all(Object.entries(termSets).map(([label, path]) => loadTop100(label, path)));
+  })
   .then(function () {
     console.log("ready to rock");
-    var name = ("000"+seed[0]).slice(-3)
-               + ("000"+seed[1]).slice(-3)
-               + ("000"+seed[2]).slice(-3);
     try {
-      data = castInt16Array(coincidencesZip.entryDataSync(name+".img"));
-      txt = top100Zip.entryDataSync(name+".top100.0.txt").toString()
-        .split('\n')
-        .splice(1, 11)
-        .join('\n');
+      data = castInt16Array(coincidencesZip.entryDataSync(voxelName(seed)+".img"));
     } catch(e) {
       // continue regardless of error
     }

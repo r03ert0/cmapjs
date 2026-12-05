@@ -2,7 +2,12 @@
   "clientPort": 8084,
   "serverPort": 8084,
   "host": "ws://localhost",
-  "cpath": "coincidences2017/coincidences.zip",
-  "tpath": "coincidences2017/top100.zip",
-  "spath": "coincidences2017/sum.img"
+  "cpath": "coincidences2026/coincidences.zip",
+  "tpath": "coincidences2026/top100-F.zip",
+  "spath": "coincidences2026/sum.img",
+  "experiments": 119787,
+  "termSets": {
+    "Psychiatry and Psychology": "coincidences2026/top100-F.zip",
+    "Brain anatomy": "coincidences2026/top100-A08.186.211.zip"
+  }
 }

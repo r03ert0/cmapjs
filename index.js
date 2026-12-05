@@ -214,8 +214,8 @@ const receiveBinaryData = (data) => {
 const receiveTextData = (data) => {
   const o = JSON.parse(data);
 
-  if(o.top) {
-    const arr = o.top.split("\n").map((oo) => {
+  if(typeof o.top === 'string') {
+    const arr = o.top.split("\n").filter(Boolean).map((oo) => {
       const r=oo.split("\t");
 
       return [parseFloat(r[0]), r[1]];
@@ -313,6 +313,22 @@ const changeTarget = (x, param, updateSliders, doNotRequestData) => {
 
   // request data
   if(typeof doNotRequestData === "undefined") { requestData(); }
+};
+
+// choose which set of terms is listed
+const changeTerms = (label) => {
+  state.terms = label;
+  requestData();
+};
+
+// fill the term set menu from the config; hidden if there is nothing to choose
+const initTermSets = (termSets) => {
+  const labels = Object.keys(termSets || {});
+  const select = document.querySelector('#terms');
+  labels.forEach((label) => select.add(new Option(label)));
+  [state.terms] = labels;
+  select.addEventListener('change', () => changeTerms(select.value));
+  document.querySelector('#termsContainer').hidden = labels.length < 2;
 };
 
 // change view plane
@@ -421,7 +437,8 @@ const init = async () => {
   // const host = "ws://" + window.location.hostname + ":8084/";
   // const host = "wss://brainspell.org/cmapjs";
   const res = await fetch("./cfg.json");
-  const {host, clientPort: port} = await res.json();
+  const {host, clientPort: port, termSets} = await res.json();
+  initTermSets(termSets);
   console.log({host, port});
 
   if (port) {
