@@ -1,3 +1,5 @@
+.DS_Store
+._.DS_Store
 cfg.json
 node_modules
 npm-debug.log
