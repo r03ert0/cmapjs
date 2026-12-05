@@ -283,5 +283,7 @@ loadCMap(cpath)
   });
 
 websocket.on("connection", (socket) => {
+  // tell the client which term sets it can ask for (labels only, not the paths)
+  socket.send(JSON.stringify({termSets: Object.keys(termSets)}));
   socket.on('message', (msg) => { socketMessage(msg, socket); });
 });

@@ -211,8 +211,27 @@ const receiveBinaryData = (data) => {
   fileReader.readAsArrayBuffer(data);
 };
 
+// choose which set of terms is listed
+const changeTerms = (label) => {
+  state.terms = label;
+  requestData();
+};
+
+// fill the term set menu with the server's labels; hidden if there is nothing to choose
+const initTermSets = (labels) => {
+  const select = document.querySelector('#terms');
+  labels.forEach((label) => select.add(new Option(label)));
+  [state.terms] = labels;
+  select.addEventListener('change', () => changeTerms(select.value));
+  document.querySelector('#termsContainer').hidden = labels.length < 2;
+};
+
 const receiveTextData = (data) => {
   const o = JSON.parse(data);
+
+  if(o.termSets) {
+    initTermSets(o.termSets);
+  }
 
   if(typeof o.top === 'string') {
     const arr = o.top.split("\n").filter(Boolean).map((oo) => {
@@ -313,22 +332,6 @@ const changeTarget = (x, param, updateSliders, doNotRequestData) => {
 
   // request data
   if(typeof doNotRequestData === "undefined") { requestData(); }
-};
-
-// choose which set of terms is listed
-const changeTerms = (label) => {
-  state.terms = label;
-  requestData();
-};
-
-// fill the term set menu from the config; hidden if there is nothing to choose
-const initTermSets = (termSets) => {
-  const labels = Object.keys(termSets || {});
-  const select = document.querySelector('#terms');
-  labels.forEach((label) => select.add(new Option(label)));
-  [state.terms] = labels;
-  select.addEventListener('change', () => changeTerms(select.value));
-  document.querySelector('#termsContainer').hidden = labels.length < 2;
 };
 
 // change view plane
@@ -433,18 +436,13 @@ const init = async () => {
     }
   });
 
-  // open websocket
-  // const host = "ws://" + window.location.hostname + ":8084/";
-  // const host = "wss://brainspell.org/cmapjs";
-  const res = await fetch("./cfg.json");
-  const {host, clientPort: port, termSets} = await res.json();
-  initTermSets(termSets);
-  console.log({host, port});
-
-  if (port) {
-    ws = new WebSocket(`${host}:${port}`);
+  // open websocket: the local server during development, else the one in client.json
+  if (["localhost", "127.0.0.1"].includes(window.location.hostname)) {
+    ws = new WebSocket("ws://localhost:8084");
   } else {
-    ws = new WebSocket(`${host}`);
+    const res = await fetch("./client.json");
+    const {host} = await res.json();
+    ws = new WebSocket(host);
   }
 
   ws.onopen = () => {

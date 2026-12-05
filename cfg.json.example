@@ -1,7 +1,5 @@
 {
-  "clientPort": 8084,
   "serverPort": 8084,
-  "host": "ws://localhost",
   "cpath": "coincidences2026/coincidences.zip",
   "tpath": "coincidences2026/top100-F.zip",
   "spath": "coincidences2026/sum.img",
