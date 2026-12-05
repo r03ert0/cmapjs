@@ -215,15 +215,24 @@ const receiveBinaryData = (data) => {
 const changeTerms = (label) => {
   state.terms = label;
   requestData();
+
+  // update button selection
+  document.querySelectorAll(".termSet").forEach((el) => el.classList.toggle("selected", el.innerText === label));
 };
 
-// fill the term set menu with the server's labels; hidden if there is nothing to choose
+// one button per term set of the server; hidden if there is nothing to choose
 const initTermSets = (labels) => {
-  const select = document.querySelector('#terms');
-  labels.forEach((label) => select.add(new Option(label)));
+  const container = document.querySelector('#terms');
+  container.replaceChildren(...labels.map((label, i) => {
+    const button = document.createElement('button');
+    button.className = i ? 'termSet' : 'termSet selected';
+    button.innerText = label;
+    button.addEventListener('click', () => changeTerms(label));
+
+    return button;
+  }));
   [state.terms] = labels;
-  select.addEventListener('change', () => changeTerms(select.value));
-  document.querySelector('#termsContainer').hidden = labels.length < 2;
+  container.hidden = labels.length < 2;
 };
 
 const receiveTextData = (data) => {

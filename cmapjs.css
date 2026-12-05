@@ -42,6 +42,21 @@ button.selected {
   vertical-align: top;
   padding: 0 10px;
 }
+#terms {
+  display: flex;
+  margin-bottom: 5px;
+}
+#terms[hidden] {
+  display: none;
+}
+#terms button {
+  width: auto;
+  margin: 0;
+  padding: 3px 10px;
+}
+#terms button + button {
+  border-left: none;
+}
 #seed {
   display:none;
   width:10px;
